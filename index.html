@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام الإدارة المتكامل للموظفين والمخزون</title>
+  <!-- مكتبة أيقونات Font Awesome لتحسين الواجهة -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    /* إعدادات الألوان الرئيسية لتحكم سهل */
+    :root {
+      --primary-color: #0077b6;
+      --secondary-color: #00b4d8;
+      --dark-blue: #03045e;
+      --light-blue: #caf0f8;
+      --white: #ffffff;
+      --danger-color: #e63946;
+      --warning-color: #ffbe0b;
+      --success-color: #52b788;
+      --background-color: #f1faee;
+      --text-color: #023047;
+      --border-color: #dee2e6;
+    }
+    body {
+      font-family: 'Tahoma', sans-serif;
+      background-color: var(--background-color);
+      margin: 0;
+      text-align: center;
+      color: var(--text-color);
+    }
+    header {
+      background: linear-gradient(90deg, var(--dark-blue), var(--primary-color));
+      color: var(--white);
+      padding: 20px;
+      font-size: 26px;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .container {
+      width: 90%;
+      max-width: 1400px;
+      margin: 30px auto;
+      background: var(--white);
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    input, button {
+      padding: 12px 18px;
+      margin: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      font-size: 16px;
+      outline: none;
+      transition: all 0.3s ease;
+      vertical-align: middle;
+    }
+    input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 8px rgba(0,119,182,0.3);
+    }
+    button {
+      background: var(--primary-color);
+      color: var(--white);
+      cursor: pointer;
+      font-weight: bold;
+      border: none;
+    }
+    button:hover {
+      filter: brightness(1.15);
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    .btn-icon { margin-left: 8px; }
+    .form-actions button { min-width: 120px; }
+    #saveEmployeeBtn, #saveItemBtn { background-color: var(--success-color); }
+    #cancelEmployeeBtn, #cancelItemBtn { background-color: #6c757d; }
+    .export-btn { background: #118ab2; }
+    .delete-btn { background: var(--danger-color); padding: 8px 12px; }
+    .edit-btn { background: var(--warning-color); color: var(--dark-blue); padding: 8px 12px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      text-align: center;
+    }
+    th {
+      background-color: var(--dark-blue);
+      color: var(--white);
+      font-size: 18px;
+      cursor: pointer;
+      position: relative;
+    }
+    th:hover { background-color: var(--primary-color); }
+    th .sort-icon { position: absolute; left: 15px; font-size: 14px; opacity: 0.7; }
+    tbody tr:nth-child(even) { background-color: #f8f9fa; }
+    tbody tr:hover { background-color: #e9ecef; }
+
+    .stats { margin-top: 20px; font-size: 18px; font-weight: bold; color: var(--dark-blue); }
+    .tab { display: flex; justify-content: center; flex-wrap: wrap; margin-bottom: 25px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+    .tab button { margin: 5px; font-size: 18px; padding: 12px 25px; border-radius: 8px; background: transparent; color: var(--primary-color); border: 2px solid transparent; }
+    .tab button:hover { background: var(--light-blue); }
+    .tab button.active { border-bottom: 2px solid var(--primary-color); font-weight: bold; }
+    .tabcontent { display: none; animation: fadeIn 0.5s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .activeTab { display: block; }
+
+    h2 { font-size: 22px; color: var(--dark-blue); margin-top: 20px; margin-bottom: 15px; border-bottom: 2px solid var(--primary-color); display: inline-block; padding-bottom: 5px; }
+    .form-section, .search-section { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 25px; text-align: center; }
+    
+    .toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; align-items: center; }
+    .toast { padding: 15px 25px; margin-bottom: 10px; border-radius: 10px; color: var(--white); font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.5s, transform 0.5s; transform: translateY(-20px); }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: var(--success-color); }
+    .toast.error { background: var(--danger-color); }
+    .toast.info { background: #3498db; }
+
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9998; display: none; justify-content: center; align-items: center; }
+    .modal-content { background: var(--white); padding: 30px; border-radius: 15px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+    .modal-content p { font-size: 18px; margin-bottom: 20px; }
+    .modal-buttons button { margin: 0 10px; padding: 10px 25px; }
+    #modal-confirm { background-color: var(--danger-color); }
+    #modal-cancel { background-color: #aaa; }
+
+    .quantity-controls { display: flex; align-items: center; justify-content: center; }
+    .quantity-controls button { padding: 4px 8px; margin: 0 5px; font-size: 14px; background-color: #6c757d; border-radius: 50%; width: 28px; height: 28px; }
+    .quantity-controls span { font-weight: bold; min-width: 30px; }
+  </style>
+</head>
+<body>
+
+<header><i class="fas fa-users-cog"></i> نظام الإدارة المتكامل للموظفين والمخزون</header>
+
+<div id="toast-container"></div>
+<div id="confirmation-modal" class="modal-overlay">
+    <div class="modal-content">
+        <p id="modal-text">هل أنت متأكد من هذا الإجراء؟</p>
+        <div class="modal-buttons">
+            <button id="modal-confirm">تأكيد</button>
+            <button id="modal-cancel">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+  <div class="tab">
+    <button class="tablinks active" onclick="openTab(event, 'employeesTab')"><i class="fas fa-users btn-icon"></i> الموظفين</button>
+    <button class="tablinks" onclick="openTab(event, 'itemsTab')"><i class="fas fa-boxes-stacked btn-icon"></i> المخزون</button>
+    <button class="tablinks" onclick="openTab(event, 'logTab')"><i class="fas fa-history btn-icon"></i> سجل العمليات</button>
+  </div>
+
+  <!-- ==================== تبويب الموظفين ==================== -->
+  <div id="employeesTab" class="tabcontent activeTab">
+    <div class="form-section">
+      <h2 id="employeeFormTitle"><i class="fas fa-user-plus"></i> إضافة موظف جديد</h2>
+      <input type="text" id="name" placeholder="اسم الموظف">
+      <input type="text" id="job" placeholder="الوظيفة">
+      <input type="number" id="salary" placeholder="الراتب">
+      <div class="form-actions">
+        <button id="saveEmployeeBtn" onclick="addOrUpdateEmployee()"><i class="fas fa-save btn-icon"></i> حفظ</button>
+        <button id="cancelEmployeeBtn" onclick="resetEmployeeForm()"><i class="fas fa-times btn-icon"></i> إلغاء</button>
+      </div>
+    </div>
+    <div class="search-section">
+      <h2><i class="fas fa-search"></i> بحث وتصدير</h2>
+      <input type="text" id="search" placeholder="ابحث بالاسم أو الوظيفة">
+      <button class="export-btn" onclick="exportToCSV('employees')"><i class="fas fa-file-csv btn-icon"></i> تصدير إلى CSV</button>
+    </div>
+    <h2><i class="fas fa-list-ul"></i> قائمة الموظفين</h2>
+    <table><thead><tr><th data-sort="name">الاسم <i class="fas fa-sort sort-icon"></i></th><th data-sort="job">الوظيفة <i class="fas fa-sort sort-icon"></i></th><th data-sort="salary">الراتب <i class="fas fa-sort sort-icon"></i></th><th>إجراءات</th></tr></thead><tbody id="employeeTable"></tbody></table>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <!-- ==================== تبويب المخزون ==================== -->
+  <div id="itemsTab" class="tabcontent">
+    <div class="form-section">
+        <h2 id="itemFormTitle"><i class="fas fa-box-open"></i> إضافة عنصر جديد</h2>
+        <input type="text" id="itemName" placeholder="اسم العنصر">
+        <input type="number" id="itemQty" placeholder="الكمية">
+        <input type="number" id="itemPrice" placeholder="سعر الوحدة">
+        <div class="form-actions">
+            <button id="saveItemBtn" onclick="addOrUpdateItem()"><i class="fas fa-save btn-icon"></i> حفظ</button>
+            <button id="cancelItemBtn" onclick="resetItemForm()"><i class="fas fa-times btn-icon"></i> إلغاء</button>
+        </div>
+    </div>
+    <div class="search-section">
+        <h2><i class="fas fa-search"></i> بحث وتصدير</h2>
+        <input type="text" id="searchItem" placeholder="ابحث باسم العنصر">
+        <button class="export-btn" onclick="exportToCSV('items')"><i class="fas fa-file-csv btn-icon"></i> تصدير إلى CSV</button>
+    </div>
+    <h2><i class="fas fa-clipboard-list"></i> قائمة عناصر المخزون</h2>
+    <table><thead><tr><th data-sort="name">الاسم <i class="fas fa-sort sort-icon"></i></th><th data-sort="qty">الكمية <i class="fas fa-sort sort-icon"></i></th><th data-sort="price">سعر الوحدة <i class="fas fa-sort sort-icon"></i></th><th data-sort="total">القيمة الإجمالية <i class="fas fa-sort sort-icon"></i></th><th>إجراءات</th></tr></thead><tbody id="itemTable"></tbody></table>
+    <div class="stats" id="itemStats"></div>
+  </div>
+
+  <!-- ==================== تبويب السجل ==================== -->
+  <div id="logTab" class="tabcontent">
+      <h2><i class="fas fa-history"></i> سجل العمليات</h2>
+      <p>هنا يتم عرض آخر 50 عملية تمت في النظام.</p>
+      <table><thead><tr><th>التاريخ والوقت</th><th>العملية</th><th>النوع</th><th>التفاصيل</th></tr></thead><tbody id="logTable"></tbody></table>
+  </div>
+</div>
+
+<script>
+// ===================================================================================
+// ==================== الإعدادات والمتغيرات العامة ====================================
+// ===================================================================================
+
+let employees = [], items = [], transactions = [];
+let editIndex = -1, editItemIndex = -1;
+let sortDirection = {}; // لتخزين اتجاه الفرز لكل عمود
+
+// ===================================================================================
+// ==================== نظام الإشعارات وصندوق الحوار =================================
+// ===================================================================================
+
+const toastContainer = document.getElementById('toast-container');
+const modal = document.getElementById('confirmation-modal');
+const modalText = document.getElementById('modal-text');
+const modalConfirmBtn = document.getElementById('modal-confirm');
+const modalCancelBtn = document.getElementById('modal-cancel');
+let confirmCallback = null;
+
+/**
+ * يعرض إشعارًا مؤقتًا في أعلى الشاشة.
+ * @param {string} message - الرسالة المراد عرضها.
+ * @param {string} type - نوع الإشعار ('info', 'success', 'error').
+ */
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    toastContainer.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 500);
+    }, 3000);
+}
+
+/**
+ * يعرض نافذة حوار لتأكيد إجراء حساس (مثل الحذف).
+ * @param {string} message - رسالة التأكيد.
+ * @param {function} callback - الدالة التي سيتم تنفيذها عند الضغط على "تأكيد".
+ */
+function showConfirmation(message, callback) {
+    modalText.textContent = message;
+    modal.style.display = 'flex';
+    confirmCallback = callback;
+}
+modalConfirmBtn.onclick = () => { if (confirmCallback) confirmCallback(); modal.style.display = 'none'; };
+modalCancelBtn.onclick = () => { modal.style.display = 'none'; };
+
+// ===================================================================================
+// ==================== دوال إدارة البيانات والتبويبات =================================
+// ===================================================================================
+
+/**
+ * تحميل البيانات من LocalStorage عند بدء تشغيل التطبيق.
+ */
+function loadData() {
+    employees = JSON.parse(localStorage.getItem("employees")) || [];
+    items = JSON.parse(localStorage.getItem("items")) || [];
+    transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+    showToast('تم تحميل البيانات المحفوظة', 'info');
+}
+
+/**
+ * حفظ البيانات في LocalStorage.
+ * @param {string} key - مفتاح التخزين ('employees', 'items', 'transactions').
+ * @param {Array} data - البيانات المراد حفظها.
+ */
+function saveData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+}
+
+/**
+ * التبديل بين التبويبات الرئيسية.
+ */
+function openTab(evt, tabId) {
+    document.querySelectorAll('.tabcontent').forEach(tab => tab.style.display = 'none');
+    document.querySelectorAll('.tablinks').forEach(link => link.classList.remove('active'));
+    document.getElementById(tabId).style.display = 'block';
+    evt.currentTarget.classList.add('active');
+    if (tabId === 'logTab') displayTransactions();
+}
+
+/**
+ * تسجيل عملية جديدة في سجل العمليات.
+ */
+function logTransaction(action, type, details) {
+    const entry = { date: new Date().toLocaleString('ar-EG'), action, type, details };
+    transactions.unshift(entry);
+    if (transactions.length > 50) transactions.pop();
+    saveData("transactions", transactions);
+}
+
+/**
+ * عرض سجل العمليات في الجدول المخصص.
+ */
+function displayTransactions() {
+    document.getElementById("logTable").innerHTML = transactions.map(log => `
+        <tr><td>${log.date}</td><td>${log.action}</td><td>${log.type}</td><td>${log.details}</td></tr>`).join('');
+}
+
+// ===================================================================================
+// ==================== قسم إدارة الموظفين ===========================================
+// ===================================================================================
+
+const nameInput = document.getElementById("name"), jobInput = document.getElementById("job"), salaryInput = document.getElementById("salary");
+const employeeFormTitle = document.getElementById("employeeFormTitle"), saveEmployeeBtn = document.getElementById("saveEmployeeBtn");
+
+/**
+ * إضافة موظف جديد أو تحديث بيانات موظف حالي.
+ */
+function addOrUpdateEmployee() {
+    const name = nameInput.value.trim(), job = jobInput.value.trim(), salary = Number(salaryInput.value);
+    if (!name || !job || salary <= 0) { showToast("الرجاء إدخال بيانات صحيحة.", 'error'); return; }
+    const isDuplicate = employees.some((emp, index) => emp.name.toLowerCase() === name.toLowerCase() && index !== editIndex);
+    if (isDuplicate) { showToast('اسم الموظف موجود بالفعل!', 'error'); return; }
+
+    if (editIndex === -1) {
+        employees.push({ name, job, salary });
+        logTransaction("إضافة", "موظف", `الاسم: ${name}`);
+        showToast('تمت إضافة الموظف بنجاح', 'success');
+    } else {
+        employees[editIndex] = { name, job, salary };
+        logTransaction("تعديل", "موظف", `الاسم: ${name}`);
+        showToast('تم تعديل بيانات الموظف', 'success');
+    }
+    saveData("employees", employees);
+    displayEmployees();
+    resetEmployeeForm();
+}
+
+/**
+ * عرض بيانات الموظفين في الجدول.
+ */
+function displayEmployees(data = employees) {
+    document.getElementById("employeeTable").innerHTML = data.map(emp => {
+        const originalIndex = employees.findIndex(e => e === emp);
+        return `<tr>
+            <td>${emp.name}</td><td>${emp.job}</td><td>${emp.salary.toLocaleString()}</td>
+            <td>
+                <button class="edit-btn" onclick="editEmployee(${originalIndex})"><i class="fas fa-edit"></i></button>
+                <button class="delete-btn" onclick="deleteEmployee(${originalIndex})"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>`;
+    }).join('');
+    updateStats();
+}
+// تجهيز نموذج التعديل ببيانات الموظف المحدد
+function editEmployee(index) {
+    const emp = employees[index];
+    nameInput.value = emp.name; jobInput.value = emp.job; salaryInput.value = emp.salary;
+    editIndex = index;
+    employeeFormTitle.innerHTML = '<i class="fas fa-edit"></i> تعديل بيانات الموظف';
+    saveEmployeeBtn.innerHTML = '<i class="fas fa-sync-alt btn-icon"></i> تحديث';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+ //* حذف موظف بعد التأكيد.
+function deleteEmployee(index) {
+    showConfirmation(`هل أنت متأكد من حذف الموظف: ${employees[index].name}؟`, () => {
+        logTransaction("حذف", "موظف", `الاسم: ${employees[index].name}`);
+        employees.splice(index, 1);
+        saveData("employees", employees);
+        displayEmployees();
+        showToast('تم حذف الموظف', 'success');
+    });
+}
+ // تصفير نموذج إضافة/تعديل الموظف//.
+function resetEmployeeForm() {
+    nameInput.value = jobInput.value = salaryInput.value = "";
+    editIndex = -1;
+    employeeFormTitle.innerHTML = '<i class="fas fa-user-plus"></i> إضافة موظف جديد';
+    saveEmployeeBtn.innerHTML = '<i class="fas fa-save btn-icon"></i> حفظ';
+}
+/**
+ * تحديث إحصائيات الموظفين.
+ */
+function updateStats() {
+    const total = employees.length;
+    const sumSalaries = employees.reduce((sum, emp) => sum + emp.salary, 0);
+    document.getElementById("stats").innerText = `إجمالي الموظفين: ${total} | مجموع الرواتب: ${sumSalaries.toLocaleString()}`;
+}
+// ==================== قسم إدارة المخزون (المونة)
+const itemNameInput = document.getElementById("itemName"), itemQtyInput = document.getElementById("itemQty"), itemPriceInput = document.getElementById("itemPrice");
+const itemFormTitle = document.getElementById("itemFormTitle"), saveItemBtn = document.getElementById("saveItemBtn");
+/**
+ * إضافة عنصر جديد أو تحديث عنصر حالي.
+ */
+function addOrUpdateItem() {
+    const name = itemNameInput.value.trim(), qty = Number(itemQtyInput.value), price = Number(itemPriceInput.value);
+    if (!name || qty <= 0 || price < 0) { showToast("الرجاء إدخال بيانات صحيحة.", 'error'); return; }
+    const isDuplicate = items.some((item, index) => item.name.toLowerCase() === name.toLowerCase() && index !== editItemIndex);
+    if (isDuplicate) { showToast('هذا العنصر موجود بالفعل!', 'error'); return; }
+
+    if (editItemIndex === -1) {
+        items.push({ name, qty, price });
+        logTransaction("إضافة", "عنصر", `الاسم: ${name}, الكمية: ${qty}`);
+        showToast('تمت إضافة العنصر بنجاح', 'success');
+    } else {
+        items[editItemIndex] = { name, qty, price };
+        logTransaction("تعديل", "عنصر", `الاسم: ${name}`);
+        showToast('تم تعديل العنصر', 'success');
+    }
+    saveData("items", items);
+    displayItems();
+    resetItemForm();
+}
+/**
+ * عرض بيانات المخزون في الجدول.
+ */
+function displayItems(data = items) {
+    document.getElementById("itemTable").innerHTML = data.map(it => {
+        const originalIndex = items.findIndex(i => i === it);
+        return `<tr>
+            <td>${it.name}</td>
+            <td><div class="quantity-controls"><button onclick="changeItemQuantity(${originalIndex}, -1)">-</button><span>${it.qty.toLocaleString()}</span><button onclick="changeItemQuantity(${originalIndex}, 1)">+</button></div></td>
+            <td>${it.price.toLocaleString()}</td>
+            <td>${(it.qty * it.price).toLocaleString()}</td>
+            <td>
+                <button class="edit-btn" onclick="editItem(${originalIndex})"><i class="fas fa-edit"></i></button>
+                <button class="delete-btn" onclick="deleteItem(${originalIndex})"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>`;
+    }).join('');
+    updateItemStats();
+}
+/**
+ * تجهيز نموذج التعديل ببيانات العنصر المحدد
+ */
+function editItem(index) {
+    const item = items[index];
+    itemNameInput.value = item.name; itemQtyInput.value = item.qty; itemPriceInput.value = item.price;
+    editItemIndex = index;
+    itemFormTitle.innerHTML = '<i class="fas fa-edit"></i> تعديل بيانات العنصر';
+    saveItemBtn.innerHTML = '<i class="fas fa-sync-alt btn-icon"></i> تحديث';
+    openTab({currentTarget: document.querySelector('.tablinks[onclick*="itemsTab"]')}, 'itemsTab');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+/**
+ * حذف عنصر من المخزون بعد التأكيد.
+ */
+function deleteItem(index) {
+    showConfirmation(`هل أنت متأكد من حذف العنصر: ${items[index].name}؟`, () => {
+        logTransaction("حذف", "عنصر", `الاسم: ${items[index].name}`);
+        items.splice(index, 1);
+        saveData("items", items);
+        displayItems();
+        showToast('تم حذف العنصر', 'success');
+    });
+}
+/**
+ * تصفير نموذج إضافة/تعديل العنصر.
+ */
+function resetItemForm() {
+    itemNameInput.value = itemQtyInput.value = itemPriceInput.value = "";
+    editItemIndex = -1;
+    itemFormTitle.innerHTML = '<i class="fas fa-box-open"></i> إضافة عنصر جديد';
+    saveItemBtn.innerHTML = '<i class="fas fa-save btn-icon"></i> حفظ';
+}
+/**
+ * زيادة أو إنقاص كمية عنصر مباشرة من الجدول.
+ */
+function changeItemQuantity(index, amount) {
+    const item = items[index];
+    if (item.qty + amount < 0) { showToast('لا يمكن أن تكون الكمية أقل من صفر', 'error'); return; }
+    item.qty += amount;
+    logTransaction("تعديل كمية", "عنصر", `الاسم: ${item.name}, الكمية الجديدة: ${item.qty}`);
+    saveData("items", items);
+    displayItems();
+}
+/**
+ * تحديث إحصائيات المخزون.
+ */
+function updateItemStats() {
+    const totalQty = items.reduce((sum, it) => sum + it.qty, 0);
+    const totalStockValue = items.reduce((sum, it) => sum + (it.qty * it.price), 0);
+    document.getElementById("itemStats").innerText = `أنواع العناصر: ${items.length} | مجموع الكميات: ${totalQty.toLocaleString()} | القيمة الإجمالية للمخزون: ${totalStockValue.toLocaleString()}`;
+}
+
+// دوال البحث، الفرز، 
+document.getElementById("search").addEventListener("input", (e) => {
+    const query = e.target.value.toLowerCase().trim();
+    displayEmployees(employees.filter(emp => emp.name.toLowerCase().includes(query) || emp.job.toLowerCase().includes(query)));
+});
+
+document.getElementById("searchItem").addEventListener("input", (e) => {
+    const query = e.target.value.toLowerCase().trim();
+    displayItems(items.filter(it => it.name.toLowerCase().includes(query)));
+});
+
+/**
+ * فرز الجداول عند الضغط على عناوين الأعمدة.
+ */
+function sortTable(type, column) {
+    const isNumeric = ['salary', 'qty', 'price', 'total'].includes(column);
+    const direction = sortDirection[column] = (sortDirection[column] === 'asc') ? 'desc' : 'asc';
+    const multiplier = direction === 'asc' ? 1 : -1;
+    const data = type === 'employees' ? employees : items;
+    data.sort((a, b) => {
+        let valA = a[column], valB = b[column];
+        if (column === 'total') { valA = a.qty * a.price; valB = b.qty * b.price; }
+        if (isNumeric) { return (valA - valB) * multiplier; }
+        return String(valA).localeCompare(String(valB)) * multiplier;
+    });
+    if (type === 'employees') displayEmployees(); else displayItems();
+    document.querySelectorAll(`#${type}Tab th .sort-icon`).forEach(icon => icon.className = 'fas fa-sort sort-icon');
+    document.querySelector(`#${type}Tab th[data-sort="${column}"] .sort-icon`).className = `fas fa-sort-${direction === 'asc' ? 'up' : 'down'} sort-icon`;
+}
+
+document.querySelectorAll('th[data-sort]').forEach(header => {
+    header.addEventListener('click', () => {
+        const type = header.closest('.tabcontent').id === 'employeesTab' ? 'employees' : 'items';
+        sortTable(type, header.dataset.sort);
+    });
+});
+
+/**
+ * تصدير البيانات إلى ملف CSV.
+ */
+function exportToCSV(type) {
+    const data = type === 'employees' ? employees : items;
+    if (data.length === 0) { showToast("لا توجد بيانات لتصديرها.", 'error'); return; }
+    const headers = Object.keys(data[0]);
+    let csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
+    csvContent += data.map(row => headers.map(h => `"${row[h]}"`).join(",")).join("\n");
+    const link = document.createElement("a");
+    link.href = encodeURI(csvContent);
+    link.download = `${type}_export_${new Date().toISOString().slice(0,10)}.csv`;
+    link.click();
+    showToast('تم بدء تصدير الملف', 'success');
+}
+document.addEventListener("DOMContentLoaded", () => {
+    loadData();
+    displayEmployees();
+    displayItems();
+    openTab({currentTarget: document.querySelector('.tablinks.active')}, 'employeesTab');
+});
+</script>
+</body>
+</html>
